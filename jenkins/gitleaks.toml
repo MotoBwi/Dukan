@@ -1,0 +1,67 @@
+# Credential scan of the pipeline (jenkins/secrets.sh). The same file is used in every repo.
+# All default Gitleaks rules, plus passwords that people write by hand, also in comments.
+# A false alarm: put "gitleaks:allow" in a comment on that line, so a reviewer sees it.
+title = "Credential scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "password-in-code"
+description = "A password, secret, token or key written as text in the code"
+regex = '''(?i)\b[\w-]*(?:password|passwd|passphrase|pwd|secret|api[_-]?key|token)["']?\s*(?::|=>|=|\|\|)\s*["'`]([!#-&(-_a-~]{6,})["'`]'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Names, labels and placeholders"
+  regexTarget = "secret"
+  regexes = ['''^[A-Za-z_./:-]+$''', '''^[\^~]?\d+(\.\d+)+$''', '''^\$?\{''', '''^<''', '''(?i)^(your|example|change|placeholder|xxx|\*\*\*)''']
+
+[[rules]]
+id = "password-in-comment"
+description = "A password, secret, token or key written in a comment"
+regex = '''(?im)(?://|#|/\*|<!--|^[ \t]*\*|--[ \t]).{0,80}?\b(?:password|passwd|passphrase|pass|pwd|secret|api[_-]?key|token)\b["']?[ \t]*(?:is[ \t]|:|=|->)[ \t]*["'`]?([^\s"'`,;]{6,})'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Plain words, code and placeholders"
+  regexTarget = "secret"
+  regexes = ['''^[A-Za-z_./:()\[\]-]+$''', '''^\W+$''', '''^\$?\{''', '''^<''', '''(?i)^(process\.env|req\.|your|example|change|placeholder|xxx|\*\*\*)''']
+
+[[rules]]
+id = "password-in-hash-call"
+description = "A password written as text inside a hash call"
+regex = '''(?i)hash(?:sync|password)?\(\s*["'`]([^"'`\s$]{4,})["'`]\s*[,)]'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Names of hash methods, like createHash('sha256')"
+  regexTarget = "secret"
+  regexes = ['''(?i)^(sha-?\d+|sha3-\d+|md5|ripemd160)$''']
+
+[[rules]]
+id = "login-in-table"
+description = "A login in a Markdown table, like: | admin | password |"
+regex = '''(?i)\|[ \t]*`?(?:admin|user|root|test|demo|lead|manager|operator)[\w@.-]*`?[ \t]*\|[ \t]*`?([^\s|`]{6,})`?[ \t]*\|'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Plain words"
+  regexTarget = "secret"
+  regexes = ['''^[A-Za-z_./:()\[\]*-]+$''']
+
+[[rules]]
+id = "login-pair"
+description = "An email address followed by its password, like: name@site.com / password"
+regex = '''(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}["'`]?[ \t]*[/|][ \t]*["'`]?([^\s"'`,;/|]{6,})'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Plain words"
+  regexTarget = "secret"
+  regexes = ['''^[A-Za-z_./:()\[\]-]+$''', '''^\$?\{''', '''^<''']
+
+[[rules]]
+id = "password-in-url"
+description = "A user name and password inside an address"
+regex = '''(?i)\b[a-z][a-z0-9+.-]{2,}://[^\s:/@"'`]+:([^\s@/"'`]{3,})@'''
+secretGroup = 1
+  [[rules.allowlists]]
+  description = "Placeholders"
+  regexTarget = "secret"
+  regexes = ['''^\$?\{''', '''^\$''', '''^<''', '''(?i)^(pass|password|your.*|xxx.*)$''']
